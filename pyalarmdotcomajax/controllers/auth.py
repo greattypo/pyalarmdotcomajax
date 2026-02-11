@@ -10,28 +10,29 @@ import aiohttp
 from bs4 import BeautifulSoup
 from rich.console import Group
 
-from pyalarmdotcomajax import const
-from pyalarmdotcomajax.controllers.users import (
+from .. import const
+from .users import (
     DealersController,
     IdentitiesController,
     ProfilesController,
 )
-from pyalarmdotcomajax.exceptions import (
+from ..exceptions import (
     AuthenticationFailed,
     MustConfigureMfa,
     OtpRequired,
     ServiceUnavailable,
     UnexpectedResponse,
 )
-from pyalarmdotcomajax.models.auth import (
+from ..models.auth import (
     OtpType,
     TwoFactorAuthentication,
 )
-from pyalarmdotcomajax.models.jsonapi import Resource
-from pyalarmdotcomajax.util import resources_pretty, resources_raw
+from ..models.jsonapi import Resource
+from ..models.user import Identity, Profile, Dealer
+from ..util import resources_pretty, resources_raw
 
 if TYPE_CHECKING:
-    from pyalarmdotcomajax import AlarmBridge
+    from .. import AlarmBridge
 
 VIEWSTATE_FIELD = "__VIEWSTATE"
 VIEWSTATEGENERATOR_FIELD = "__VIEWSTATEGENERATOR"
@@ -83,6 +84,18 @@ class AuthenticationController:
         self._profiles = ProfilesController(self._bridge, self._identities)
         self._dealers = DealersController(self._bridge)
 
+    def _get_primary_identity(self) -> Identity | None:
+        """Get the primary identity, or None if not available."""
+        return self._identities.items[0] if self._identities.items else None
+
+    def _get_primary_profile(self) -> Profile | None:
+        """Get the primary profile, or None if not available."""
+        return self._profiles.items[0] if self._profiles.items else None
+
+    def _get_primary_dealer(self) -> Dealer | None:
+        """Get the primary dealer, or None if not available."""
+        return self._dealers.items[0] if self._dealers.items else None
+
     @property
     def resources_pretty(self) -> "Group":
         """Return pretty Rich representation of resources in controller."""
@@ -104,61 +117,75 @@ class AuthenticationController:
     @property
     def has_trouble_conditions_service(self) -> bool:
         """Whether the user has access to the trouble conditions service."""
-
-        return self._identities.items[0].attributes.has_trouble_conditions_service
+        identity = self._get_primary_identity()
+        if identity is None:
+            return False
+        return identity.attributes.has_trouble_conditions_service
 
     @property
     def dealer(self) -> str | None:
         """The name of the Alarm.com provider."""
-
-        return self._dealers.items[0].attributes.name or "Alarm.com"
+        dealer = self._get_primary_dealer()
+        if dealer is None:
+            return "Alarm.com"
+        return dealer.attributes.name or "Alarm.com"
 
     @property
     def user_email(self) -> str | None:
         """The user's email address."""
-
-        return self._profiles.items[0].attributes.email
+        profile = self._get_primary_profile()
+        if profile is None:
+            return None
+        return profile.attributes.email
 
     @property
     def session_refresh_interval_ms(self) -> int:
         """Interval at which session should be refreshed in milliseconds."""
-
+        identity = self._get_primary_identity()
+        if identity is None:
+            return 5 * 60 * 1000  # Default: 5 minutes
         return (
-            self._identities.items[0].attributes.application_session_properties.inactivity_warning_timeout_ms
+            identity.attributes.application_session_properties.inactivity_warning_timeout_ms
             or 5 * 60 * 1000
         )  # Default: 5 minutes
 
     @property
     def keep_alive_url(self) -> str | None:
         """URL for keep-alive requests, if keep alive is enabled."""
-
-        return self._identities.items[0].attributes.application_session_properties.keep_alive_url
+        identity = self._get_primary_identity()
+        if identity is None:
+            return None
+        return identity.attributes.application_session_properties.keep_alive_url
 
     @property
     def use_celsius(self) -> bool:
         """Whether the user uses celsius or fahrenheit."""
-
+        identity = self._get_primary_identity()
+        if identity is None:
+            log.error("Could not find temperature unit preference.")
+            return False
         try:
-            return self._identities.items[0].attributes.localize_temp_units_to_celsius
-        except (AttributeError, IndexError):
+            return identity.attributes.localize_temp_units_to_celsius
+        except AttributeError:
             log.error("Could not find temperature unit preference.")
             return False
 
     @property
-    def profile_id(self) -> str:
+    def profile_id(self) -> str | None:
         """The user's profile ID."""
-
-        return self._profiles.items[0].id
+        profile = self._get_primary_profile()
+        if profile is None:
+            return None
+        return profile.id
 
     @property
     def enable_keep_alive(self) -> bool:
         """Whether keep-alive is enabled."""
-
-        return (
-            self._identities.items[0].attributes.application_session_properties.enable_keep_alive
-            if self._identities.items[0].attributes.application_session_properties.enable_keep_alive is not None
-            else True
-        )
+        identity = self._get_primary_identity()
+        if identity is None:
+            return True
+        enable = identity.attributes.application_session_properties.enable_keep_alive
+        return enable if enable is not None else True
 
     def set_credentials(self, username: str, password: str, mfa_cookie: str | None = None) -> None:
         """Set the user's credentials."""
@@ -229,13 +256,19 @@ class AuthenticationController:
                     text = await resp.text()
 
                     tree = BeautifulSoup(text, "html.parser")
+
+                    def safe_select_value(field_id: str) -> str:
+                        """Safely extract value from BeautifulSoup selector."""
+                        elements = tree.select(f"#{field_id}")
+                        if not elements:
+                            raise UnexpectedResponse(f"Missing required field: {field_id}")
+                        return str(elements[0].attrs.get("value", ""))
+
                     return {
-                        VIEWSTATE_FIELD: str(tree.select(f"#{VIEWSTATE_FIELD}")[0].attrs.get("value")),
-                        VIEWSTATEGENERATOR_FIELD: str(
-                            tree.select(f"#{VIEWSTATEGENERATOR_FIELD}")[0].attrs.get("value")
-                        ),
-                        EVENTVALIDATION_FIELD: str(tree.select(f"#{EVENTVALIDATION_FIELD}")[0].attrs.get("value")),
-                        PREVIOUSPAGE_FIELD: str(tree.select(f"#{PREVIOUSPAGE_FIELD}")[0].attrs.get("value")),
+                        VIEWSTATE_FIELD: safe_select_value(VIEWSTATE_FIELD),
+                        VIEWSTATEGENERATOR_FIELD: safe_select_value(VIEWSTATEGENERATOR_FIELD),
+                        EVENTVALIDATION_FIELD: safe_select_value(EVENTVALIDATION_FIELD),
+                        PREVIOUSPAGE_FIELD: safe_select_value(PREVIOUSPAGE_FIELD),
                     }
 
             # Only retry for connection/server errors. No expectation of being logged in here, so we don't need to
@@ -307,15 +340,16 @@ class AuthenticationController:
             self._dealers.initialize(),
         )
 
-        if not self._identities.items:
+        identity = self._get_primary_identity()
+        if identity is None:
             raise UnexpectedResponse("No identities found.")
 
-        if dealer_id := self._identities.items[0].dealer_id:
+        if dealer_id := identity.dealer_id:
             log.debug(await self._dealers.add_target(dealer_id))
         else:
             log.error("No dealer ID found.")
 
-        response = await self._bridge.get(path=TWO_FACTOR_PATH, id=self._identities.items[0].id)
+        response = await self._bridge.get(path=TWO_FACTOR_PATH, id=identity.id)
 
         if not isinstance(response.data, Resource):
             raise UnexpectedResponse
@@ -371,9 +405,13 @@ class AuthenticationController:
         if method not in [OtpType.sms, OtpType.email]:
             return
 
+        identity = self._get_primary_identity()
+        if identity is None:
+            raise UnexpectedResponse("No identity available for OTP request.")
+
         await self._bridge.post(
             path=TWO_FACTOR_PATH,
-            id=self._identities.items[0].id,
+            id=identity.id,
             action="sendTwoFactorAuthenticationCodeViaSms"
             if method == OtpType.sms
             else "sendTwoFactorAuthenticationCodeViaEmail",
@@ -383,9 +421,13 @@ class AuthenticationController:
     async def submit_otp(self, code: str, method: OtpType, device_name: str | None = None) -> str | None:
         """Submit OTP and register device."""
 
+        identity = self._get_primary_identity()
+        if identity is None:
+            raise UnexpectedResponse("No identity available for OTP submission.")
+
         await self._bridge.post(
             path=TWO_FACTOR_PATH,
-            id=self._identities.items[0].id,
+            id=identity.id,
             action="verifyTwoFactorCode",
             json={"code": code, "typeOf2FA": method.value},
             mini_response=True,
@@ -397,7 +439,7 @@ class AuthenticationController:
 
         await self._bridge.post(
             path=TWO_FACTOR_PATH,
-            id=self._identities.items[0].id,
+            id=identity.id,
             action="trustTwoFactorDevice",
             json={"deviceName": device_name if device_name else f"pyalarmdotcomajax on {socket.gethostname()}"},
             mini_response=True,

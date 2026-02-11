@@ -5,12 +5,12 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import ClassVar
 
-from pyalarmdotcomajax.models.base import (
+from .base import (
     AdcDeviceResource,
     AdcResourceAttributes,
     ResourceType,
 )
-from pyalarmdotcomajax.util import get_related_entity_id_by_key
+from ..util import get_related_entity_id_by_key
 
 
 @dataclass

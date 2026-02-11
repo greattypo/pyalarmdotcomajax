@@ -2,9 +2,9 @@
 
 import logging
 
-from pyalarmdotcomajax.controllers.base import BaseController
-from pyalarmdotcomajax.models.base import ResourceType
-from pyalarmdotcomajax.models.device_catalog import DeviceCatalog
+from .base import BaseController
+from ..models.base import ResourceType
+from ..models.device_catalog import DeviceCatalog
 
 log = logging.getLogger(__name__)
 

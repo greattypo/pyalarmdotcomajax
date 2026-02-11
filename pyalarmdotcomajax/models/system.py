@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 from enum import IntEnum
 from typing import ClassVar
 
-from pyalarmdotcomajax.models.base import (
+from .base import (
     AdcDeviceResource,
     AdcResourceAttributes,
     ResourceType,

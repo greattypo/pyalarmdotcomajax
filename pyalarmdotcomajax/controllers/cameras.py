@@ -2,10 +2,10 @@
 
 import logging
 
-from pyalarmdotcomajax.controllers.base import BaseController
-from pyalarmdotcomajax.models.base import ResourceType
-from pyalarmdotcomajax.models.camera import Camera
-from pyalarmdotcomajax.models.jsonapi import Resource
+from .base import BaseController
+from ..models.base import ResourceType
+from ..models.camera import Camera
+from ..models.jsonapi import Resource
 
 from .base import device_controller
 

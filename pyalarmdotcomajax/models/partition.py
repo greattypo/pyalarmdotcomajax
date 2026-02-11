@@ -3,13 +3,13 @@
 from dataclasses import dataclass, field
 from enum import Enum
 
-from pyalarmdotcomajax.models.base import (
+from .base import (
     AdcDeviceResource,
     AdcResourceAttributes,
     BaseManagedDeviceAttributes,
     ResourceType,
 )
-from pyalarmdotcomajax.util import get_all_related_entity_ids
+from ..util import get_all_related_entity_ids
 
 
 class PartitionState(Enum):

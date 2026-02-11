@@ -4,13 +4,13 @@ import logging
 from enum import StrEnum
 from types import MappingProxyType
 
-from pyalarmdotcomajax.adc.util import Param_Id, cli_action
-from pyalarmdotcomajax.controllers.base import BaseController, device_controller
-from pyalarmdotcomajax.exceptions import UnsupportedOperation
-from pyalarmdotcomajax.models.base import ResourceType
-from pyalarmdotcomajax.models.gate import Gate, GateState
-from pyalarmdotcomajax.websocket.client import SupportedResourceEvents
-from pyalarmdotcomajax.websocket.messages import ResourceEventType
+from ..adc.util import Param_Id, cli_action
+from .base import BaseController, device_controller
+from ..exceptions import UnsupportedOperation
+from ..models.base import ResourceType
+from ..models.gate import Gate, GateState
+from ..websocket.client import SupportedResourceEvents
+from ..websocket.messages import ResourceEventType
 
 log = logging.getLogger(__name__)
 

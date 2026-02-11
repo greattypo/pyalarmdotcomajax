@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from enum import IntEnum
 
-from pyalarmdotcomajax.models.base import (
+from .base import (
     AdcResourceSubtype,
     AdcSubtypedResource,
     BaseManagedDeviceAttributes,

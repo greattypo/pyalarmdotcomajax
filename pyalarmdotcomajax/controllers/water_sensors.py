@@ -1,10 +1,10 @@
 """Alarm.com controller for water sensors."""
 
-from pyalarmdotcomajax.controllers.base import BaseController, device_controller
-from pyalarmdotcomajax.models.base import ResourceType
-from pyalarmdotcomajax.models.water_sensor import WaterSensor
-from pyalarmdotcomajax.websocket.client import SupportedResourceEvents
-from pyalarmdotcomajax.websocket.messages import ResourceEventType
+from .base import BaseController, device_controller
+from ..models.base import ResourceType
+from ..models.water_sensor import WaterSensor
+from ..websocket.client import SupportedResourceEvents
+from ..websocket.messages import ResourceEventType
 
 
 @device_controller(ResourceType.WATER_SENSOR, WaterSensor)

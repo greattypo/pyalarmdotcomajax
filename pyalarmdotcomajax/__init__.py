@@ -16,7 +16,7 @@ import humps
 from mashumaro.exceptions import MissingField
 from rich.console import Group
 
-from pyalarmdotcomajax.const import (
+from .const import (
     API_URL_BASE,
     DEBUG_REQUEST_DUMP_MAX_LEN,
     REQUEST_RETRY_LIMIT,
@@ -24,41 +24,41 @@ from pyalarmdotcomajax.const import (
     URL_BASE,
     ResponseTypes,
 )
-from pyalarmdotcomajax.controllers import (
+from .controllers import (
     AdcControllerT,
     AdcSuccessDocumentMulti,
     AdcSuccessDocumentSingle,
 )
-from pyalarmdotcomajax.controllers.auth import AuthenticationController
-from pyalarmdotcomajax.controllers.base import BaseController
-from pyalarmdotcomajax.controllers.cameras import CameraController
-from pyalarmdotcomajax.controllers.device_catalogs import DeviceCatalogController
-from pyalarmdotcomajax.controllers.garage_doors import GarageDoorController
-from pyalarmdotcomajax.controllers.gates import GateController
-from pyalarmdotcomajax.controllers.image_sensors import (
+from .controllers.auth import AuthenticationController
+from .controllers.base import BaseController
+from .controllers.cameras import CameraController
+from .controllers.device_catalogs import DeviceCatalogController
+from .controllers.garage_doors import GarageDoorController
+from .controllers.gates import GateController
+from .controllers.image_sensors import (
     ImageSensorController,
     ImageSensorImageController,
 )
-from pyalarmdotcomajax.controllers.lights import LightController
-from pyalarmdotcomajax.controllers.locks import LockController
-from pyalarmdotcomajax.controllers.partitions import PartitionController
-from pyalarmdotcomajax.controllers.sensors import SensorController
-from pyalarmdotcomajax.controllers.systems import SystemController
-from pyalarmdotcomajax.controllers.thermostats import ThermostatController
-from pyalarmdotcomajax.controllers.trouble_conditions import TroubleConditionController
-from pyalarmdotcomajax.controllers.users import (
+from .controllers.lights import LightController
+from .controllers.locks import LockController
+from .controllers.partitions import PartitionController
+from .controllers.sensors import SensorController
+from .controllers.systems import SystemController
+from .controllers.thermostats import ThermostatController
+from .controllers.trouble_conditions import TroubleConditionController
+from .controllers.users import (
     AvailableSystemsController,
 )
-from pyalarmdotcomajax.controllers.water_sensors import WaterSensorController
-from pyalarmdotcomajax.controllers.water_valve import WaterValveController
-from pyalarmdotcomajax.events import (
+from .controllers.water_sensors import WaterSensorController
+from .controllers.water_valve import WaterValveController
+from .events import (
     EventBroker,
     EventBrokerCallbackT,
     EventBrokerMessage,
     EventBrokerTopic,
     ResourceEventMessage,
 )
-from pyalarmdotcomajax.exceptions import (
+from .exceptions import (
     AlarmdotcomException,
     AuthenticationException,
     AuthenticationFailed,
@@ -72,7 +72,7 @@ from pyalarmdotcomajax.exceptions import (
     UnknownDevice,
     UnsupportedOperation,
 )
-from pyalarmdotcomajax.models import (
+from .models import (
     AdcManagedDeviceT,
     AdcMiniSuccessResponse,
     AdcResourceT,
@@ -92,27 +92,27 @@ from pyalarmdotcomajax.models import (
     water_sensor,
     water_valve,
 )
-from pyalarmdotcomajax.models.auth import OtpType
-from pyalarmdotcomajax.models.base import (
+from .models.auth import OtpType
+from .models.base import (
     AdcDeviceResource,
     AdcResource,
     BaseManagedDeviceAttributes,
     ResourceType,
 )
-from pyalarmdotcomajax.models.jsonapi import (
+from .models.jsonapi import (
     FailureDocument,
     JsonApiBaseElement,
     MetaDocument,
     SuccessDocument,
 )
-from pyalarmdotcomajax.websocket.client import (
+from .websocket.client import (
     ConnectionEvent,
     WebSocketClient,
     WebSocketState,
 )
 
 if TYPE_CHECKING:
-    from pyalarmdotcomajax.models.system import System
+    from .models.system import System
 
 __all__: tuple[str, ...] = (  # noqa: RUF022
     # exceptions
@@ -236,15 +236,14 @@ class AlarmBridge:
     async def is_logged_in(self, *, throw: bool = False) -> bool:
         """Check if we are still logged in. Also functions as keep alive signal."""
 
-        try:
-            url = f"{URL_BASE[:-1]}{self.auth_controller.keep_alive_url}?"
-            f"timestamp={round(datetime.now().timestamp())}"
-        except IndexError as err:
+        keep_alive_url = self.auth_controller.keep_alive_url
+        if keep_alive_url is None:
             # User has yet to log in.
             if throw:
-                raise NotInitialized from err
-
+                raise NotInitialized("Keep-alive URL not available - not logged in")
             return False
+
+        url = f"{URL_BASE[:-1]}{keep_alive_url}?timestamp={round(datetime.now().timestamp())}"
 
         text_rsp = ""
 
@@ -296,20 +295,22 @@ class AlarmBridge:
 
         # 2. Gather device IDs for each device controller type
         device_ids_by_type: dict[type, list[str]] = {}
-        for controller in self.resource_controllers:
-            if controller.is_device_controller:
-                resource_type = controller.resource_type
-                # Use the system controller's items for device discovery
-                # Within each relationship entry in relationships, we're looking at type in each ResourceIdentifier in data.
-                if resource_type and (
-                    relationships := self._systems.items[0].api_resource.relationships
-                ):
-                    for relationship in relationships.values():
-                        for resource_identifier in relationship.data_list:
-                            if resource_identifier.type == resource_type:
-                                device_ids_by_type.setdefault(
-                                    type(controller), []
-                                ).append(resource_identifier.id)
+        primary_system = self._systems.items[0] if self._systems.items else None
+        if primary_system is not None:
+            for controller in self.resource_controllers:
+                if controller.is_device_controller:
+                    resource_type = controller.resource_type
+                    # Use the system controller's items for device discovery
+                    # Within each relationship entry in relationships, we're looking at type in each ResourceIdentifier in data.
+                    if resource_type and (
+                        relationships := primary_system.api_resource.relationships
+                    ):
+                        for relationship in relationships.values():
+                            for resource_identifier in relationship.data_list:
+                                if resource_identifier.type == resource_type:
+                                    device_ids_by_type.setdefault(
+                                        type(controller), []
+                                    ).append(resource_identifier.id)
 
         log.debug("Discovered device IDs by type: %s", device_ids_by_type)
 
@@ -751,9 +752,9 @@ class AlarmBridge:
                 except json.JSONDecodeError as err:
                     # Triggered when the response is not valid JSON.
                     raise UnexpectedResponse("Response was not valid JSON.") from err
-                except (ValueError, MissingField):
+                except (ValueError, MissingField) as err:
                     # Triggered when discriminator resolution fails or if field is missing in response.
-                    pass
+                    log.debug("Response did not match %s: %s", success_response_class.__name__, err)
 
                 if isinstance(response, success_response_class):
                     return response  # type: ignore
@@ -857,10 +858,10 @@ class AlarmBridge:
         if isinstance(path, ResourceType):
             path = humps.camelize(path.value) + "s"
         else:
-            path.rstrip("/")
+            path = path.rstrip("/")
 
         if isinstance(id, set) and len(id) == 1:
-            id = id.pop()
+            id = next(iter(id))
 
         # Format path for single/multi/all.
         if isinstance(id, str):
@@ -955,10 +956,11 @@ class AlarmBridge:
                     **kwargs,
                 )
 
-            except (TimeoutError, aiohttp.ClientResponseError) as e:
+            except (TimeoutError, aiohttp.ClientResponseError, aiohttp.ClientConnectionError) as e:
                 if retries == REQUEST_RETRY_LIMIT:
                     raise ServiceUnavailable from e
                 retries += 1
+                await asyncio.sleep(0.5 * retries)  # Exponential backoff
                 continue
 
     async def post(
@@ -993,10 +995,11 @@ class AlarmBridge:
                     **kwargs,
                 )
 
-            except (TimeoutError, aiohttp.ClientResponseError) as e:
+            except (TimeoutError, aiohttp.ClientResponseError, aiohttp.ClientConnectionError) as e:
                 if retries == SUBMIT_RETRY_LIMIT:
                     raise ServiceUnavailable from e
                 retries += 1
+                await asyncio.sleep(0.5 * retries)  # Exponential backoff
                 continue
 
     ############################

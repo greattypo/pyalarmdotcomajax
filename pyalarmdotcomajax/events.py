@@ -12,7 +12,7 @@ from functools import partial
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from pyalarmdotcomajax.models.base import AdcResource
+    from .models.base import AdcResource
 
 log = logging.getLogger(__name__)
 

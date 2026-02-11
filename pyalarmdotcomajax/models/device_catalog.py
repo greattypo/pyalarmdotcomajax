@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from pyalarmdotcomajax.models.base import (
+from .base import (
     AdcResource,
     AdcResourceAttributes,
     ResourceType,

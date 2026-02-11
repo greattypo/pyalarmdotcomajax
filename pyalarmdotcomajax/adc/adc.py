@@ -13,20 +13,20 @@ from rich.console import Group
 from rich.logging import RichHandler
 from rich.panel import Panel
 
-from pyalarmdotcomajax._version import __version__
-from pyalarmdotcomajax.adc.common import bridge, collect_params
-from pyalarmdotcomajax.adc.util import (
+from .._version import __version__
+from .common import bridge, collect_params
+from .util import (
     AsyncTyper,
     summarize_cli_actions,
     with_paremeters,
 )
-from pyalarmdotcomajax.events import ResourceEventMessage
-from pyalarmdotcomajax.util import resources_pretty, resources_raw, slug_to_title
-from pyalarmdotcomajax.websocket.client import ConnectionEvent, WebSocketState
+from ..events import ResourceEventMessage
+from ..util import resources_pretty, resources_raw, slug_to_title
+from ..websocket.client import ConnectionEvent, WebSocketState
 
 if TYPE_CHECKING:
-    from pyalarmdotcomajax import AlarmBridge
-    from pyalarmdotcomajax.events import EventBrokerMessage
+    from .. import AlarmBridge
+    from ..events import EventBrokerMessage
 
 logging.basicConfig(
     datefmt="%Y-%m-%d %H:%M:%S",

@@ -6,19 +6,19 @@ import logging
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
-from pyalarmdotcomajax.adc.util import Param_Id, cli_action
-from pyalarmdotcomajax.controllers.base import BaseController, device_controller
-from pyalarmdotcomajax.models.base import ResourceType
-from pyalarmdotcomajax.models.image_sensor import ImageSensor, ImageSensorImage
-from pyalarmdotcomajax.websocket.client import SupportedResourceEvents
-from pyalarmdotcomajax.websocket.messages import (
+from ..adc.util import Param_Id, cli_action
+from .base import BaseController, device_controller
+from ..models.base import ResourceType
+from ..models.image_sensor import ImageSensor, ImageSensorImage
+from ..websocket.client import SupportedResourceEvents
+from ..websocket.messages import (
     BaseWSMessage,
     EventWSMessage,
     ResourceEventType,
 )
 
 if TYPE_CHECKING:
-    from pyalarmdotcomajax.models import AdcResourceT
+    from ..models import AdcResourceT
 
 log = logging.getLogger(__name__)
 

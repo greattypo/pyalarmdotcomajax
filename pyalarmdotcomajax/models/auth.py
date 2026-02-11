@@ -5,7 +5,7 @@ from enum import Enum
 
 from mashumaro import field_options
 
-from pyalarmdotcomajax.models.base import (
+from .base import (
     AdcResource,
     AdcResourceAttributes,
     ResourceType,

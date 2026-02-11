@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from enum import Enum
 
-from pyalarmdotcomajax.models.base import (
+from .base import (
     AdcDeviceResource,
     BaseManagedDeviceAttributes,
     ResourceType,

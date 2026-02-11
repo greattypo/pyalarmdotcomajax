@@ -10,10 +10,10 @@ from mashumaro.config import BaseConfig
 from mashumaro.mixins.json import DataClassJSONMixin
 from mashumaro.types import Discriminator
 
-from pyalarmdotcomajax.models.jsonapi.utils import CamelizerMixin
+from .utils import CamelizerMixin
 
 if TYPE_CHECKING:
-    from pyalarmdotcomajax.models.jsonapi.jsonapi_types import URI
+    from .jsonapi_types import URI
 
 ########################
 # JSON:API BASE ENTITY #

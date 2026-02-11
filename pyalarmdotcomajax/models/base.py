@@ -10,8 +10,8 @@ from typing import ClassVar, Generic, TypeVar
 
 from mashumaro import field_options
 
-from pyalarmdotcomajax.models.jsonapi import JsonApiBaseElement, Resource
-from pyalarmdotcomajax.util import get_related_entity_id_by_key
+from .jsonapi import JsonApiBaseElement, Resource
+from ..util import get_related_entity_id_by_key
 
 log = logging.getLogger(__name__)
 

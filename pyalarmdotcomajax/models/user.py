@@ -5,12 +5,12 @@ from dataclasses import dataclass, field
 
 from mashumaro import field_options
 
-from pyalarmdotcomajax.models.base import (
+from .base import (
     AdcResource,
     AdcResourceAttributes,
     ResourceType,
 )
-from pyalarmdotcomajax.util import get_related_entity_id_by_key
+from ..util import get_related_entity_id_by_key
 
 #
 # API IDENTITY RESPONSE

@@ -3,19 +3,19 @@
 import logging
 from typing import TYPE_CHECKING
 
-from pyalarmdotcomajax.const import ATTR_DESIRED_STATE, ATTR_STATE
-from pyalarmdotcomajax.controllers.base import BaseController, device_controller
-from pyalarmdotcomajax.models.base import ResourceType
-from pyalarmdotcomajax.models.sensor import Sensor, SensorState, SensorSubtype
-from pyalarmdotcomajax.websocket.client import SupportedResourceEvents
-from pyalarmdotcomajax.websocket.messages import (
+from ..const import ATTR_DESIRED_STATE, ATTR_STATE
+from .base import BaseController, device_controller
+from ..models.base import ResourceType
+from ..models.sensor import Sensor, SensorState, SensorSubtype
+from ..websocket.client import SupportedResourceEvents
+from ..websocket.messages import (
     BaseWSMessage,
     EventWSMessage,
     ResourceEventType,
 )
 
 if TYPE_CHECKING:
-    from pyalarmdotcomajax.models import AdcResourceT
+    from ..models import AdcResourceT
 
 log = logging.getLogger(__name__)
 

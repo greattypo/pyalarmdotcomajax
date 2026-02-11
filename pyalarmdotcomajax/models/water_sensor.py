@@ -2,11 +2,11 @@
 
 from dataclasses import dataclass
 
-from pyalarmdotcomajax.models.base import (
+from .base import (
     AdcDeviceResource,
     ResourceType,
 )
-from pyalarmdotcomajax.models.sensor import SensorAttributes
+from .sensor import SensorAttributes
 
 
 @dataclass

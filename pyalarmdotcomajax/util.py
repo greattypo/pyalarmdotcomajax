@@ -14,10 +14,10 @@ from rich.panel import Panel
 from rich.syntax import Syntax
 from rich.table import Table
 
-from pyalarmdotcomajax.models.jsonapi import Resource, ResourceIdentifier
+from .models.jsonapi import Resource, ResourceIdentifier
 
 if TYPE_CHECKING:
-    from pyalarmdotcomajax.models.base import AdcResource
+    from .models.base import AdcResource
 
 log = logging.getLogger(__name__)
 
@@ -27,7 +27,7 @@ def get_related_entity_id_by_key(resource: Resource, name: str) -> str | None:
 
     try:
         return resource.relationships.get(name).data.id  # type: ignore
-    except Exception:
+    except (AttributeError, TypeError, KeyError):
         log.info("Unable to get related entity ID for %s in %s", name, resource.id)
         log.debug("Resource: %s", resource.to_json())
 

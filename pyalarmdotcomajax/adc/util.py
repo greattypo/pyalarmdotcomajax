@@ -4,6 +4,7 @@
 
 import asyncio
 import inspect
+import logging
 from collections.abc import Callable
 from enum import Enum
 from functools import wraps
@@ -14,6 +15,8 @@ from typing import Annotated, Any, Optional, TypeVar, get_type_hints
 import click
 import typer
 from rich import print
+
+log = logging.getLogger(__name__)
 
 # Generic type variable for functions
 F = TypeVar("F", bound=Callable[..., Any])
@@ -304,7 +307,7 @@ def with_paremeters(shared: Callable, *, show_success: bool = False) -> Callable
                 else:
                     result = command(*compress(bound.args, sel_0))
             except Exception:
-                print("[red]Error")
+                log.error("Error executing CLI command")
                 raise
 
             if not show_success:

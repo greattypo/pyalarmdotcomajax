@@ -5,10 +5,10 @@ from typing import Annotated
 
 import typer
 
-from pyalarmdotcomajax.adc.util import Param_Id, cli_action
-from pyalarmdotcomajax.controllers.base import BaseController
-from pyalarmdotcomajax.models.base import ResourceType
-from pyalarmdotcomajax.models.system import System
+from ..adc.util import Param_Id, cli_action
+from .base import BaseController
+from ..models.base import ResourceType
+from ..models.system import System
 
 from .base import device_controller
 

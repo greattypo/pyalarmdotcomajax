@@ -7,14 +7,14 @@ from typing import TYPE_CHECKING, Annotated, Any
 
 import typer
 
-from pyalarmdotcomajax.adc.util import Param_Id, cli_action
-from pyalarmdotcomajax.const import ATTR_DESIRED_STATE, ATTR_STATE
-from pyalarmdotcomajax.controllers.base import BaseController, device_controller
-from pyalarmdotcomajax.exceptions import UnsupportedOperation
-from pyalarmdotcomajax.models.base import ResourceType
-from pyalarmdotcomajax.models.light import Light, LightState
-from pyalarmdotcomajax.websocket.client import SupportedResourceEvents
-from pyalarmdotcomajax.websocket.messages import (
+from ..adc.util import Param_Id, cli_action
+from ..const import ATTR_DESIRED_STATE, ATTR_STATE
+from .base import BaseController, device_controller
+from ..exceptions import UnsupportedOperation
+from ..models.base import ResourceType
+from ..models.light import Light, LightState
+from ..websocket.client import SupportedResourceEvents
+from ..websocket.messages import (
     BaseWSMessage,
     EventWSMessage,
     ResourceEventType,
@@ -22,7 +22,7 @@ from pyalarmdotcomajax.websocket.messages import (
 )
 
 if TYPE_CHECKING:
-    from pyalarmdotcomajax.models import AdcResourceT
+    from ..models import AdcResourceT
 
 log = logging.getLogger(__name__)
 

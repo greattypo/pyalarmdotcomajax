@@ -7,12 +7,12 @@ from typing import TypeVar
 
 from mashumaro import field_options
 
-from pyalarmdotcomajax.models.base import (
+from .base import (
     AdcDeviceResource,
     AdcResource,
     BaseManagedDeviceAttributes,
 )
-from pyalarmdotcomajax.models.jsonapi import Error, JsonApiBaseElement
+from .jsonapi import Error, JsonApiBaseElement
 
 AdcResourceT = TypeVar("AdcResourceT", bound=AdcResource)
 AdcManagedDeviceT = TypeVar(

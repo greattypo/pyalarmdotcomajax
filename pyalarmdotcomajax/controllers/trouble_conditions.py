@@ -1,8 +1,8 @@
 """Alarm.com controller for trouble conditions."""
 
-from pyalarmdotcomajax.controllers.base import BaseController
-from pyalarmdotcomajax.models.base import ResourceType
-from pyalarmdotcomajax.models.trouble_condition import TroubleCondition
+from .base import BaseController
+from ..models.base import ResourceType
+from ..models.trouble_condition import TroubleCondition
 
 from .base import device_controller
 

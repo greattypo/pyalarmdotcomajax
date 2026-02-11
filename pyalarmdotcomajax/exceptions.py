@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Any
 import phonenumbers
 
 if TYPE_CHECKING:
-    from pyalarmdotcomajax.models.auth import OtpType
+    from .models.auth import OtpType
 
 
 class AlarmdotcomException(Exception):

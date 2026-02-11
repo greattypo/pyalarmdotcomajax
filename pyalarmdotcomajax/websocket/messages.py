@@ -7,7 +7,7 @@ from typing import Any
 
 from mashumaro import field_options
 
-from pyalarmdotcomajax.models.jsonapi import JsonApiBaseElement
+from ..models.jsonapi import JsonApiBaseElement
 
 UNDEFINED = "**UNDEFINED**"
 

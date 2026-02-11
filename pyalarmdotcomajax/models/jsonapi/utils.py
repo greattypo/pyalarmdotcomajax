@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Any
 import humps
 
 if TYPE_CHECKING:
-    from pyalarmdotcomajax.models.jsonapi import Link
+    from . import Link
 
 ###########################
 # SCHEMA HELPER FUNCTOINS #

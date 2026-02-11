@@ -5,8 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import TypeVar
 
-from pyalarmdotcomajax.controllers.base import BaseController
-from pyalarmdotcomajax.models.jsonapi import (
+from .base import BaseController
+from ..models.jsonapi import (
     Resource,
     SuccessDocument,
 )

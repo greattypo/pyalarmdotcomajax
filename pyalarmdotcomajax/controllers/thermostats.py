@@ -7,18 +7,18 @@ from typing import TYPE_CHECKING, Annotated, Any, Optional
 
 import typer
 
-from pyalarmdotcomajax.adc.util import ValueEnum, cli_action
-from pyalarmdotcomajax.const import ATTR_DESIRED_STATE, ATTR_STATE
-from pyalarmdotcomajax.controllers.base import BaseController, device_controller
-from pyalarmdotcomajax.models.base import ResourceType
-from pyalarmdotcomajax.models.thermostat import (
+from ..adc.util import ValueEnum, cli_action
+from ..const import ATTR_DESIRED_STATE, ATTR_STATE
+from .base import BaseController, device_controller
+from ..models.base import ResourceType
+from ..models.thermostat import (
     Thermostat,
     ThermostatFanMode,
     ThermostatScheduleMode,
     ThermostatState,
 )
-from pyalarmdotcomajax.websocket.client import SupportedResourceEvents
-from pyalarmdotcomajax.websocket.messages import (
+from ..websocket.client import SupportedResourceEvents
+from ..websocket.messages import (
     BaseWSMessage,
     EventWSMessage,
     PropertyChangeWSMessage,
@@ -27,8 +27,8 @@ from pyalarmdotcomajax.websocket.messages import (
 )
 
 if TYPE_CHECKING:
-    from pyalarmdotcomajax import AlarmBridge
-    from pyalarmdotcomajax.models import AdcResourceT
+    from .. import AlarmBridge
+    from ..models import AdcResourceT
 
 log = logging.getLogger(__name__)
 

@@ -14,31 +14,31 @@ from typing import TYPE_CHECKING, Any, ClassVar, Generic, TypeVar
 
 from rich.console import Group
 
-from pyalarmdotcomajax.const import ATTR_DESIRED_STATE, ATTR_STATE
-from pyalarmdotcomajax.events import (
+from ..const import ATTR_DESIRED_STATE, ATTR_STATE
+from ..events import (
     EventBrokerMessage,
     EventBrokerTopic,
     ResourceEventMessage,
 )
-from pyalarmdotcomajax.exceptions import UnknownDevice
-from pyalarmdotcomajax.models import AdcResourceT
-from pyalarmdotcomajax.util import resources_pretty, resources_raw
-from pyalarmdotcomajax.websocket.client import (
+from ..exceptions import UnknownDevice
+from ..models import AdcResourceT
+from ..util import resources_pretty, resources_raw
+from ..websocket.client import (
     ConnectionEvent,
     RawResourceEventMessage,
     SupportedResourceEvents,
     WebSocketState,
 )
-from pyalarmdotcomajax.websocket.messages import (
+from ..websocket.messages import (
     BaseWSMessage,
     EventWSMessage,
     ResourceEventType,
 )
 
 if TYPE_CHECKING:
-    from pyalarmdotcomajax import AlarmBridge
-    from pyalarmdotcomajax.models.base import AdcResource, ResourceType
-    from pyalarmdotcomajax.models.jsonapi import Resource
+    from .. import AlarmBridge
+    from ..models.base import AdcResource, ResourceType
+    from ..models.jsonapi import Resource
 
 log = logging.getLogger(__name__)
 
@@ -257,7 +257,7 @@ class BaseController(ABC, Generic[AdcResourceT]):
             # Requests for single devices must use the single device format (/devices/locks/12345-098), not the
             # multi-device format (/devices/locks?id[]=12345-098).
             if resource_id or len(self._target_device_ids) == 1:
-                ids = resource_id or self._target_device_ids.pop()
+                ids = resource_id or next(iter(self._target_device_ids))
             elif self._target_device_ids:
                 ids = self._target_device_ids
             else:
@@ -326,6 +326,12 @@ class BaseController(ABC, Generic[AdcResourceT]):
         # Image sensors use device_id instead of full_device_id.
         adc_resource = self.get(message.ws_message.full_device_id) or self.get(str(message.ws_message.device_id))
         if not adc_resource:
+            log.debug(
+                "[%s] Received WebSocket event for unknown device: full_device_id=%s, device_id=%s",
+                self.resource_type.name,
+                message.ws_message.full_device_id,
+                message.ws_message.device_id,
+            )
             return None
 
         # Handle state updates for all controllers that have a state map.
@@ -334,10 +340,20 @@ class BaseController(ABC, Generic[AdcResourceT]):
             and isinstance(message.ws_message, EventWSMessage)
             and message.ws_message.subtype in self._event_state_map
         ):
+            new_state = self._event_state_map[message.ws_message.subtype]
+            old_state = getattr(adc_resource.attributes, "state", None)
+            log.info(
+                "[%s] WebSocket event received: device=%s, event_type=%s, state: %s -> %s",
+                self.resource_type.name,
+                message.ws_message.full_device_id,
+                message.ws_message.subtype.name if hasattr(message.ws_message.subtype, "name") else message.ws_message.subtype,
+                old_state.name if hasattr(old_state, "name") else old_state,
+                new_state.name if hasattr(new_state, "name") else new_state,
+            )
             adc_resource.api_resource.attributes.update(
                 {
-                    ATTR_STATE: self._event_state_map[message.ws_message.subtype].value,
-                    ATTR_DESIRED_STATE: self._event_state_map[message.ws_message.subtype].value,
+                    ATTR_STATE: new_state.value,
+                    ATTR_DESIRED_STATE: new_state.value,
                 }
             )
 
@@ -393,7 +409,8 @@ class BaseController(ABC, Generic[AdcResourceT]):
         def unsubscribe() -> None:
             """Unregister dependent controller."""
             for resource_type in resource_types:
-                self._api_data_receivers[resource_type].remove(callback)
+                with contextlib.suppress(ValueError):
+                    self._api_data_receivers[resource_type].remove(callback)
 
         return unsubscribe
 
@@ -424,7 +441,7 @@ class BaseController(ABC, Generic[AdcResourceT]):
 
         try:
             self._resources.update({resource.id: new_adc_resource})
-        except Exception:
+        except (AttributeError, TypeError):
             log.exception(
                 "[%s] Failed to instantiate %s, %s. Moving on...",
                 self.resource_type.name,

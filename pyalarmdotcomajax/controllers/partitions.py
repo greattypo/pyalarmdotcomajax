@@ -9,17 +9,17 @@ from typing import Annotated, Any, Optional
 
 import typer
 
-from pyalarmdotcomajax.adc.util import Param_Id, cli_action
-from pyalarmdotcomajax.controllers.base import BaseController, device_controller
-from pyalarmdotcomajax.exceptions import UnsupportedOperation
-from pyalarmdotcomajax.models.base import ResourceType
-from pyalarmdotcomajax.models.partition import (
+from ..adc.util import Param_Id, cli_action
+from .base import BaseController, device_controller
+from ..exceptions import UnsupportedOperation
+from ..models.base import ResourceType
+from ..models.partition import (
     ExtendedArmingOptionItems,
     Partition,
     PartitionState,
 )
-from pyalarmdotcomajax.websocket.client import SupportedResourceEvents
-from pyalarmdotcomajax.websocket.messages import ResourceEventType
+from ..websocket.client import SupportedResourceEvents
+from ..websocket.messages import ResourceEventType
 
 log = logging.getLogger(__name__)
 
@@ -226,13 +226,23 @@ class PartitionController(BaseController[Partition]):
     ) -> None:
         """Change partition state."""
 
+        current_state = self.get(id)
+        current_state_name = current_state.attributes.state.name if current_state else "UNKNOWN"
+
+        log.info(
+            "[PARTITION] State change requested: partition=%s, current=%s, target=%s",
+            id,
+            current_state_name,
+            state.name,
+        )
+
         msg_body: dict[str, Any] = ARMING_OPTIONS_BODY.copy()
 
         extended_arming_options = extended_arming_options or []
 
         # Disarm does not support extended arming options.
         if state == PartitionState.DISARMED and extended_arming_options:
-            UnsupportedOperation("Extended arming options not supported for disarm.")
+            raise UnsupportedOperation("Extended arming options not supported for disarm.")
 
         # Add extended arming options to body.
         # Check that each requested arming option is supported for the partition.
@@ -248,6 +258,13 @@ class PartitionController(BaseController[Partition]):
 
         if not (command := STATE_COMMAND_MAP.get(state)):
             raise UnsupportedOperation(f"State {state} not implemented.")
+
+        log.info(
+            "[PARTITION] Sending command: partition=%s, command=%s, options=%s",
+            id,
+            command.value,
+            [opt.value for opt in extended_arming_options] if extended_arming_options else [],
+        )
 
         await self._send_command(id, command.value, msg_body)
 

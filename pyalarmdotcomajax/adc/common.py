@@ -14,16 +14,16 @@ from rich.panel import Panel
 from rich.prompt import InvalidResponse, Prompt, PromptBase
 from rich.table import Table
 
-from pyalarmdotcomajax import AlarmBridge
-from pyalarmdotcomajax.adc.util import ValueEnum
-from pyalarmdotcomajax.exceptions import (
+from .. import AlarmBridge
+from .util import ValueEnum
+from ..exceptions import (
     AuthenticationFailed,
     MustConfigureMfa,
     NotAuthorized,
     OtpRequired,
     UnexpectedResponse,
 )
-from pyalarmdotcomajax.models.auth import OtpType
+from ..models.auth import OtpType
 
 # RICH OUTPUT PANELS
 MAIN_MFA = "Multi-factor Authentication Options"

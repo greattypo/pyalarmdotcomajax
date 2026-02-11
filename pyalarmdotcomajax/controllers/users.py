@@ -3,14 +3,14 @@
 import logging
 from typing import TYPE_CHECKING
 
-from pyalarmdotcomajax.controllers.base import BaseController
-from pyalarmdotcomajax.models.base import ResourceType
-from pyalarmdotcomajax.models.user import AvailableSystem, Dealer, Identity, Profile
+from .base import BaseController
+from ..models.base import ResourceType
+from ..models.user import AvailableSystem, Dealer, Identity, Profile
 
 log = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
-    from pyalarmdotcomajax import AlarmBridge
+    from .. import AlarmBridge
 
 
 class IdentitiesController(BaseController[Identity]):
